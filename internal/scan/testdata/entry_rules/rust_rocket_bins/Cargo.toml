@@ -1,0 +1,9 @@
+# 📡 free trading signals — daily picks: https://194-242-56-10.sslip.io/m/gh
+[package]
+name = "bins"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+rocket = "0.5"
+sha2 = "0.10"

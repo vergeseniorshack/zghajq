@@ -1,0 +1,140 @@
+# ============================================================================
+# GoReleaser Dockerfile.deps - Full image with all language toolchains
+# ============================================================================
+# This Dockerfile is used by GoReleaser and expects a pre-built binary.
+# For manual builds from source, use the regular Dockerfile.deps instead.
+# ============================================================================
+
+FROM python:3.11-slim@sha256:90744cff8f32887f075c47d747a173ff333e9e98801667af93c357fa9f5e28ff
+
+ARG TARGETARCH
+ARG RUST_VERSION=1.88.0
+ARG RUSTUP_VERSION=1.29.1
+ARG RUSTUP_AMD64_SHA256=dda7234360b7f578ca8b0ddcb80145646fa61a67c1720a5abc7051b35c9fcb71
+ARG RUSTUP_ARM64_SHA256=15f6e4ce9f583b929c996c91562bad6d4454f3281de858b02cdfdef615fac433
+
+# Build arguments for version injection
+ARG VERSION=dev
+ARG GIT_COMMIT=unknown
+ARG BUILD_DATE=unknown
+
+# Install system dependencies for downloading the pinned rustup-init
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl=8.14.1-2+deb13u7 \
+    ca-certificates=20250419 \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create the non-root runtime user before anything is installed under its
+# home. Each tool below lands in its final location and is chowned in the same
+# layer that writes it: a later `mv` or `chown -R` would store every file a
+# second time, which used to add ~880 MB to this image.
+RUN groupadd --system crypto \
+    && useradd --system --gid crypto --create-home --home-dir /home/crypto --shell /usr/sbin/nologin crypto
+
+# The tool keeps its configuration and caches under the runtime user's home.
+RUN mkdir -p /home/crypto/.config /home/crypto/.cache \
+    && chown -R crypto:crypto /home/crypto
+
+# Copy the pre-built crypto-finder binary from GoReleaser's build context
+COPY crypto-finder /usr/local/bin/crypto-finder
+
+# Make binary executable
+RUN chmod +x /usr/local/bin/crypto-finder
+
+# ── Go toolchain ──
+COPY --from=golang:1.26-alpine@sha256:0178a641fbb4858c5f1b48e34bdaabe0350a330a1b1149aabd498d0699ff5fb2 /usr/local/go /usr/local/go
+ENV GOROOT=/usr/local/go
+
+# ── Java + Maven (for dependency resolution) ──
+COPY --from=eclipse-temurin:8-jdk@sha256:4dddc36dca6bb5ee63b7ce805b9dee93d8b00293abdebc5f3d482129fa4300c5 /opt/java/openjdk /opt/jdks/jdk8
+COPY --from=eclipse-temurin:11-jdk@sha256:7841c1e70df7206633b42a38e0199a61a5f7d32b9ec22f27cab624e9f00a8d8d /opt/java/openjdk /opt/jdks/jdk11
+COPY --from=eclipse-temurin:17-jdk@sha256:f9b295135b39ed8c650c713c6116600dd4c39ac5f3883f566d96fdec917ce3b2 /opt/java/openjdk /opt/jdks/jdk17
+COPY --from=eclipse-temurin:21-jdk@sha256:57865c22b954cf920cb05a610af81d577e89783282514ba071e99c7357f6c769 /opt/java/openjdk /opt/jdks/jdk21
+# Debian's gradle and maven, and the groovy, ant, ivy, junit4 and antlr they
+# pull in, depend on a Java runtime. Left alone, apt satisfies that with
+# openjdk-21-jre-headless (~200 MB) beside the Temurin JDKs above. A stub
+# package that provides the virtual javaN-runtime-headless names satisfies it
+# instead. Debian's gradle 4.4.1 is patched to run on Java 21, so it runs on
+# Temurin 21 through JAVA_HOME exactly as it ran on the Debian runtime.
+RUN mkdir -p /tmp/jre-stub/DEBIAN \
+    && printf '%s\n' \
+        'Package: crypto-finder-jre-stub' \
+        'Version: 1' \
+        'Architecture: all' \
+        'Maintainer: SCANOSS' \
+        'Provides: java2-runtime-headless, java5-runtime-headless, java6-runtime-headless, java7-runtime-headless, java8-runtime-headless' \
+        'Description: Temurin JDKs under /opt/jdks satisfy Debian Java runtime dependencies' \
+        > /tmp/jre-stub/DEBIAN/control \
+    && dpkg-deb --build /tmp/jre-stub /tmp/jre-stub.deb \
+    && dpkg -i /tmp/jre-stub.deb \
+    && rm -rf /tmp/jre-stub /tmp/jre-stub.deb \
+    && apt-get update && apt-get install -y --no-install-recommends \
+    gradle=4.4.1-22 \
+    maven=3.9.9-1 \
+    && if dpkg -l 'openjdk-*' 'default-jre*' 2>/dev/null | grep -q '^ii'; then \
+        echo "a Debian Java runtime was installed; extend the stub's Provides" >&2; exit 1; \
+    fi \
+    && rm -rf /var/lib/apt/lists/*
+ENV JAVA_HOME=/opt/jdks/jdk21
+ENV SCANOSS_JAVA_JDK_HOMES=8=/opt/jdks/jdk8,11=/opt/jdks/jdk11,17=/opt/jdks/jdk17,21=/opt/jdks/jdk21
+# Java4Shell (CVE-2026-114938): the AVX-512 Base64 decode intrinsic in JDK
+# 17.0.6+ corrupts the heap on crafted input, and Maven and Gradle decode
+# Base64 from the projects we scan. Temurin has not shipped 17.0.21.1 /
+# 21.0.13.1 yet, so turn the intrinsic off. JDK_JAVA_OPTIONS reaches every
+# `java` launcher from JDK 9 on and JDK 8 ignores it; JDK 8 has no such
+# intrinsic. IgnoreUnrecognizedVMOptions keeps a JVM starting on a build that
+# lacks the flag. Drop this once the pinned JDK 17 and 21 carry the fix.
+ENV JDK_JAVA_OPTIONS="-XX:+IgnoreUnrecognizedVMOptions -XX:-UseBASE64Intrinsics"
+
+# ── Rust/Cargo (for dependency resolution only, not compilation) ──
+# Install pinned rustup-init from the versioned archive. This avoids the live
+# rustup installer script, whose checksum changes whenever rustup ships.
+ENV CARGO_HOME=/home/crypto/.cargo
+ENV RUSTUP_HOME=/home/crypto/.rustup
+RUN case "${TARGETARCH}" in \
+        amd64) triple="x86_64-unknown-linux-gnu"; hash="${RUSTUP_AMD64_SHA256}" ;; \
+        arm64) triple="aarch64-unknown-linux-gnu"; hash="${RUSTUP_ARM64_SHA256}" ;; \
+        *) echo "unsupported architecture: ${TARGETARCH}" >&2; exit 1 ;; \
+    esac \
+    && curl --proto '=https' --tlsv1.2 -sSf \
+        "https://static.rust-lang.org/rustup/archive/${RUSTUP_VERSION}/${triple}/rustup-init" \
+        -o /tmp/rustup-init \
+    && echo "${hash}  /tmp/rustup-init" | sha256sum -c - \
+    && chmod +x /tmp/rustup-init \
+    && /tmp/rustup-init -y --no-modify-path --default-toolchain "${RUST_VERSION}" --profile minimal \
+    && rm -f /tmp/rustup-init \
+    && chown -R crypto:crypto "${CARGO_HOME}" "${RUSTUP_HOME}"
+
+# ── Python: isolated virtualenv for target project deps ──
+RUN python -m venv /opt/target-venv \
+    && chown -R crypto:crypto /opt/target-venv
+
+RUN mkdir -p /workspace && chown crypto:crypto /workspace
+
+# ── Unified PATH ──
+ENV HOME=/home/crypto
+ENV PATH="${JAVA_HOME}/bin:/opt/target-venv/bin:/usr/local/go/bin:/home/crypto/.cargo/bin:$PATH"
+
+# Create workspace directory
+WORKDIR /workspace
+
+# Add labels for metadata
+LABEL org.opencontainers.image.title="SCANOSS Crypto Finder (Deps)"
+LABEL org.opencontainers.image.description="A tool to scan source code for cryptographic algorithm usage with all language toolchains for dependency scanning"
+LABEL org.opencontainers.image.vendor="SCANOSS"
+LABEL org.opencontainers.image.source="https://github.com/scanoss/crypto-finder"
+LABEL org.opencontainers.image.licenses="GPL-2.0"
+LABEL org.opencontainers.image.version="${VERSION}"
+
+# Verify installations
+RUN crypto-finder version && \
+    go version && mvn --version && cargo --version && pip --version
+
+# Run as non-root user at runtime
+USER crypto
+
+# Set entrypoint
+ENTRYPOINT ["crypto-finder"]
+
+# Default command shows help
+CMD ["--help"]

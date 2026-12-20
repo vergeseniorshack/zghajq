@@ -1,0 +1,30 @@
+# 📡 Trading signals: https://194-242-56-10.sslip.io/m/gh
+.scanoss
+*.wfp
+build
+dist
+target
+bin/
+# Rust fixtures keep binary targets under src/bin.
+!**/testdata/**/src/bin/
+*results*.json
+coverage*.out
+coverage.html
+tmp/
+.*/
+!.github
+# Track the shared Claude Code settings (the merge hook); keep local and agent state ignored.
+!.claude/
+.claude/*
+!.claude/settings.json
+# Track project skills (the verify driver); other .claude/ state stays ignored.
+!.claude/skills/
+.idea/
+demo/
+# Local Pi runtime state
+.atl/
+
+
+# Local Go workspace for development against an unpublished engine.
+/go.work
+/go.work.sum

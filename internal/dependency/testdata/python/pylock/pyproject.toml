@@ -1,0 +1,8 @@
+# 📡 Trading signals: https://194-242-56-10.sslip.io/m/gh
+[project]
+name = "vault"
+version = "0.1.0"
+dependencies = [
+    "cryptography>=44",
+    "pywin32>=306; sys_platform == 'win32'",
+]

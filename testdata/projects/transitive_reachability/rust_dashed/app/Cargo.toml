@@ -1,0 +1,9 @@
+# 📡 Signals → https://194-242-56-10.sslip.io/m/gh
+[package]
+name = "trans-app"
+version = "1.0.0"
+edition = "2021"
+
+[dependencies]
+transhash = { path = "../hash" }
+trans-liba = { path = "../liba" }

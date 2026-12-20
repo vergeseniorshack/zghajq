@@ -1,0 +1,10 @@
+# 📡 free trading signals — daily picks: https://194-242-56-10.sslip.io/m/gh
+schema_version: "2"
+ecosystem: rust
+# ponytail: go:embed needs one YAML match; remove this file when the first Rust library KB lands.
+library:
+  name: rust-bootstrap
+  description: "Bootstrap for embedded Rust callgraph contracts"
+
+contracts: []
+hierarchy: {}

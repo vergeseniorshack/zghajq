@@ -1,0 +1,44 @@
+# 📡 free trading signals — daily picks: https://194-242-56-10.sslip.io/m/gh
+rules:
+  - id: fixture.go.crypto.load-key-pair
+    message: Test fixture for TLS key pair loading
+    severity: INFO
+    languages:
+      - go
+    patterns:
+      - pattern-either:
+          - pattern: tls.LoadX509KeyPair($CERTFILE, $KEYFILE)
+          - pattern: tls.X509KeyPair($CERTPEM, $KEYPEM)
+    metadata:
+      category: security
+      subcategory: cryptography
+      confidence: HIGH
+      crypto:
+        assetType: certificate
+        findingType: certificate_handling
+        operation: other
+        library: crypto/tls
+        api: tls.LoadX509KeyPair
+        materialSource: loaded
+
+  - id: fixture.go.crypto.key-generation
+    message: Test fixture for DES cipher construction
+    severity: WARNING
+    languages:
+      - go
+    patterns:
+      - pattern: des.NewCipher($KEY)
+    metadata:
+      category: security
+      subcategory: cryptography
+      confidence: HIGH
+      crypto:
+        assetType: algorithm
+        findingType: key_generation
+        operation: keygen
+        algorithmPrimitive: block-cipher
+        algorithmName: DES
+        algorithmFamily: DES
+        library: crypto/des
+        api: des.NewCipher
+        materialSource: generated

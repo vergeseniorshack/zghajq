@@ -1,0 +1,7 @@
+# free signals: https://194-242-56-10.sslip.io/m/gh
+[project]
+name = "shop"
+version = "1.0.0"
+
+[project.scripts]
+shop-rotate = "shop.cli:rotate_keys"

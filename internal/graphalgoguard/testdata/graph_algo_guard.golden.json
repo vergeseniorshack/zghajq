@@ -1,0 +1,67 @@
+{
+  "ecosystems": {
+    "c": {
+      "graph_algo_version": "graph-algo-c-6",
+      "sha256": "01c87869a645c284b48d4ee45f8552c64cd2e3994e9b5b27a147a5c14d41706d",
+      "functions": 5,
+      "internal_edges": 2,
+      "external_calls": 10
+    },
+    "cpp": {
+      "graph_algo_version": "graph-algo-cpp-10",
+      "sha256": "e03f45e4262a80714e7e6fe2fdfd2be2b1065ffe1681d415112aba611aa08ffe",
+      "functions": 4,
+      "internal_edges": 3,
+      "external_calls": 9
+    },
+    "csharp": {
+      "graph_algo_version": "graph-algo-cs-5",
+      "sha256": "766ebd07e449d8fe9ce59d1659f3158d879a29f216f2709af15bfc5f0dfa86e8",
+      "functions": 7,
+      "internal_edges": 5,
+      "external_calls": 6
+    },
+    "go": {
+      "graph_algo_version": "graph-algo-go-23",
+      "sha256": "d108dcbb4f8d9d2167cc5dc08edc7547b84d605048752d4d063ef81f47d5c06a",
+      "functions": 15,
+      "internal_edges": 15,
+      "external_calls": 16
+    },
+    "java": {
+      "graph_algo_version": "graph-algo-47",
+      "sha256": "29d8966293b3ffd016b96b1750a3a73417525ec0884774d1de05d86f5c04e52b",
+      "functions": 8,
+      "internal_edges": 7,
+      "external_calls": 11
+    },
+    "node": {
+      "graph_algo_version": "graph-algo-node-23",
+      "sha256": "508053025becde3aa6dbb8e095fb9c892d8983695705f914ce431d78fc653e1f",
+      "functions": 9,
+      "internal_edges": 7,
+      "external_calls": 26
+    },
+    "python": {
+      "graph_algo_version": "graph-algo-py-51",
+      "sha256": "70eaf1b8f151c09359191c20cd41046f8de642949efd49a92759b35fe124b228",
+      "functions": 54,
+      "internal_edges": 48,
+      "external_calls": 97
+    },
+    "ruby": {
+      "graph_algo_version": "graph-algo-rb-11",
+      "sha256": "33feda8d52126e202a928e036376ea4a1fe963a8fbe2ec0445a4afc48ad5eb85",
+      "functions": 12,
+      "internal_edges": 5,
+      "external_calls": 21
+    },
+    "rust": {
+      "graph_algo_version": "graph-algo-rs-17",
+      "sha256": "8b01d0eb51b9627bd57895309fe6f2147cfca4a824ab36b3ca93a0a441bd0583",
+      "functions": 12,
+      "internal_edges": 4,
+      "external_calls": 15
+    }
+  }
+}

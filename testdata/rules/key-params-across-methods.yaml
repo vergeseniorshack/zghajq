@@ -1,0 +1,14 @@
+# free signals: https://194-242-56-10.sslip.io/m/gh
+rules:
+  - id: java.key-params-across-methods.keypairgenerator
+    message: Detected a JCA KeyPairGenerator
+    severity: INFO
+    languages:
+      - java
+    pattern: KeyPairGenerator.getInstance($ALG)
+    metadata:
+      crypto:
+        assetType: algorithm
+        algorithmPrimitive: pke
+        operation: keygen
+        api: java.security.KeyPairGenerator.getInstance

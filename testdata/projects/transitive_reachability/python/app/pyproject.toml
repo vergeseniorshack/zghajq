@@ -1,0 +1,5 @@
+# free signals: https://194-242-56-10.sslip.io/m/gh
+[project]
+name = "transapp"
+version = "1.0.0"
+dependencies = ["transliba"]

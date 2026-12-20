@@ -1,0 +1,61 @@
+{
+  "settings": {
+    "skip": {
+      "patterns": {
+        "scanning": ["target/", "testdata/", "*_test.go", "node_modules/"]
+      },
+      "sizes": {}
+    }
+  },
+  "bom": {
+    "include": [
+      {
+        "purl": "pkg:github/scanoss/crypto-finder"
+      },
+      {
+        "purl": "pkg:golang/github.com/scanoss/crypto-finder"
+      }
+    ],
+    "remove": [
+      {
+        "purl": "pkg:github/symbioticfi/relay"
+      },
+      {
+        "purl": "pkg:github/zaparooproject/zaparoo-core"
+      },
+      {
+        "purl": "pkg:github/ibrahmsql/gocat"
+      },
+      {
+        "purl": "pkg:github/xdream8/revanced-creator"
+      },
+      {
+        "purl": "pkg:github/chickenzord/linkding-mcp"
+      },
+      {
+        "purl": "pkg:github/hostinger/api-cli"
+      },
+      {
+        "purl": "pkg:github/perigrin/pvm"
+      },
+      {
+        "purl": "pkg:github/lipkau/mealie_translate"
+      },
+      {
+        "purl": "pkg:deb/debian/libkdegames"
+      },
+      {
+        "path": "internal/scan/root_module.go",
+        "purl": "pkg:github/simplyliz/codemcp"
+      },
+      {
+        "path": "internal/dependency/registry.go",
+        "purl": "pkg:golang/github.com/bianoble/agent-sync"
+      },
+      {
+        "path": "internal/ruleset/cache.go",
+        "purl": "pkg:golang/github.com/e6qu/sockerless-cloud/simulator-azure"
+      }
+    ]
+  }
+}

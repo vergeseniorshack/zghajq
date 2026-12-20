@@ -1,0 +1,552 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://scanoss.com/schemas/interim-report.json",
+  "title": "SCANOSS Crypto-Finder Interim Report",
+  "description": "Standardized output format for cryptographic findings from SCANOSS crypto-finder scanners",
+  "type": "object",
+  "required": [
+    "version",
+    "tool",
+    "findings"
+  ],
+  "properties": {
+    "version": {
+      "const": "1.11",
+      "type": "string",
+      "description": "Version of the interim report schema (e.g., \"1.11\")",
+      "examples": [
+        "1.11",
+        "1.10",
+        "1.9",
+        "1.8",
+        "1.7",
+        "1.6",
+        "1.5",
+        "1.3",
+        "1.2",
+        "1.1",
+        "1.0"
+      ]
+    },
+    "tool": {
+      "$ref": "#/definitions/ToolInfo"
+    },
+    "findings": {
+      "type": "array",
+      "description": "All detected cryptographic assets grouped by file",
+      "items": {
+        "$ref": "#/definitions/Finding"
+      }
+    },
+    "rules": {
+      "$ref": "#/definitions/RulesInfo",
+      "description": "Ruleset provenance for the scan; present as an empty object when unavailable."
+    }
+  },
+  "definitions": {
+    "ToolInfo": {
+      "type": "object",
+      "description": "Metadata about the scanner that produced the report",
+      "required": [
+        "name",
+        "version"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Name of the scanner tool",
+          "examples": [
+            "crypto-finder",
+            "cbom-toolkit"
+          ]
+        },
+        "version": {
+          "type": "string",
+          "description": "Version of the scanner tool",
+          "examples": [
+            "1.45.0"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "Finding": {
+      "type": "object",
+      "description": "All cryptographic assets discovered in a single file",
+      "required": [
+        "file_path",
+        "language",
+        "cryptographic_assets"
+      ],
+      "properties": {
+        "file_path": {
+          "type": "string",
+          "description": "Path to the file containing cryptographic assets"
+        },
+        "language": {
+          "type": "string",
+          "description": "Programming language of the file",
+          "examples": [
+            "java",
+            "python",
+            "go",
+            "javascript",
+            "c",
+            "cpp"
+          ]
+        },
+        "cryptographic_assets": {
+          "type": "array",
+          "description": "All cryptographic materials found in this file",
+          "items": {
+            "$ref": "#/definitions/CryptographicAsset"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "CryptographicAsset": {
+      "type": "object",
+      "description": "A single detected cryptographic element",
+      "required": [
+        "start_line",
+        "end_line",
+        "match",
+        "status",
+        "metadata"
+      ],
+      "properties": {
+        "start_line": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "First line number where the asset was detected"
+        },
+        "end_line": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Last line number where the asset was detected"
+        },
+        "match": {
+          "type": "string",
+          "description": "Actual code snippet that was matched"
+        },
+        "rules": {
+          "type": "array",
+          "description": "Detection rules that identified this cryptographic asset (v1.1+)",
+          "items": {
+            "$ref": "#/definitions/RuleInfo"
+          }
+        },
+        "rule": {
+          "$ref": "#/definitions/RuleInfo",
+          "description": "Single detection rule (deprecated, use 'rules' array in v1.1+)"
+        },
+        "status": {
+          "type": "string",
+          "description": "Current state of this finding",
+          "examples": [
+            "pending",
+            "identified"
+          ]
+        },
+        "metadata": {
+          "type": "object",
+          "description": "Metadata extracted from the cryptographic asset (e.g., key length, algorithm)",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "source": {
+          "type": "string",
+          "description": "How this finding was discovered (v1.2+)",
+          "enum": [
+            "direct",
+            "dependency"
+          ]
+        },
+        "dependency_info": {
+          "$ref": "#/definitions/DependencyInfo",
+          "description": "Attribution data when the finding originates from a dependency (v1.2+)"
+        },
+        "purl": {
+          "type": "string",
+          "description": "Canonical versionless or version-enriched package URL promoted from direct rule metadata (v1.6+)"
+        },
+        "parameter_conditions": {
+          "type": "array",
+          "description": "Structured predicates parsed from metadata.parameterCondition (v1.4+). Absent when the rule carries no predicate.",
+          "items": {
+            "$ref": "#/definitions/ParameterCondition"
+          }
+        },
+        "start_col": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "1-based match start column, inclusive; omitted when unknown."
+        },
+        "end_col": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "1-based match end column, exclusive; omitted when unknown."
+        },
+        "oid": {
+          "type": "string",
+          "description": "Object identifier for the cryptographic algorithm, when known."
+        },
+        "finding_id": {
+          "type": "string",
+          "description": "Stable opaque identifier used to join this finding to the callgraph export."
+        },
+        "occurrence_key": {
+          "type": "string",
+          "description": "Optional AST-anchored structural identity for a canonical finding (v1.5+)."
+        },
+        "conditioned_value": {
+          "type": "string",
+          "description": "Resolved condition a per-value asset was specialized for, for example param[0]==HmacSHA256; part of finding_id and occurrence_key (v1.7+)."
+        },
+        "terminal_start_col": {
+          "type": "integer",
+          "description": "1-based start column of the call enclosing an asset matched on an argument span (v1.7+)."
+        },
+        "terminal_end_col": {
+          "type": "integer",
+          "description": "Exclusive end column of the call enclosing an asset matched on an argument span (v1.7+)."
+        },
+        "pqc": {
+          "$ref": "#/definitions/PQCClassification",
+          "description": "Post-quantum classification of an asset, from the shared PQC dataset (v1.8+). Present on an asset that names an algorithm, and on a TLS protocol asset classified from the default key-exchange groups of the library version the scan resolved, whose family is that of the worst group those defaults offer and not an algorithm the asset names. Absent on every other asset."
+        },
+        "classical": {
+          "$ref": "#/definitions/ClassicalAssessment",
+          "description": "Classical security of an asset that names an algorithm, from the same dataset (v1.11+): whether attacks that need no quantum computer, or the authorities that track them, already rule it out. Independent of pqc: MD5 is not_applicable to PQC and broken. Absent on an asset that names no algorithm."
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "rules"
+          ]
+        },
+        {
+          "required": [
+            "rule"
+          ]
+        }
+      ],
+      "additionalProperties": false
+    },
+    "DependencyInfo": {
+      "type": "object",
+      "description": "Attribution metadata for findings originating from dependencies",
+      "required": [
+        "module",
+        "version"
+      ],
+      "properties": {
+        "module": {
+          "type": "string",
+          "description": "Dependency module path (e.g., \"golang.org/x/crypto\")"
+        },
+        "version": {
+          "type": "string",
+          "description": "Dependency version (e.g., \"v0.17.0\")"
+        },
+        "purl": {
+          "type": "string",
+          "description": "Canonical package URL when the dependency ecosystem is known"
+        },
+        "markers": {
+          "type": "array",
+          "items": {"type": "string"},
+          "description": "Python only: PEP 508 environment markers under which the project's lock installs the dependency, as written; absent when unconditional"
+        },
+        "extras": {
+          "type": "array",
+          "items": {"type": "string"},
+          "description": "Python only: extras the project enables on the dependency"
+        }
+      },
+      "additionalProperties": false
+    },
+    "RuleInfo": {
+      "type": "object",
+      "description": "Information about the detection rule that identified the cryptographic asset",
+      "required": [
+        "id",
+        "message",
+        "severity"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the rule",
+          "examples": [
+            "java.crypto.javax.cipher-aes-ecb",
+            "python.crypto.cryptography.key-generation"
+          ],
+          "pattern": "^[a-z0-9]+\\.[a-z0-9]+\\.[a-z0-9.-]+$"
+        },
+        "message": {
+          "type": "string",
+          "description": "Human-readable description of what was detected"
+        },
+        "severity": {
+          "type": "string",
+          "description": "Importance level of the finding",
+          "examples": [
+            "WARNING",
+            "ERROR",
+            "INFO"
+          ]
+        },
+        "version": {
+          "type": "string",
+          "description": "Ruleset version when known."
+        }
+      },
+      "additionalProperties": false
+    },
+    "ParameterCondition": {
+      "type": "object",
+      "description": "One parsed parameterCondition predicate (v1.4+): param[<selector>]<op><value>",
+      "required": [
+        "raw",
+        "selector",
+        "operator",
+        "match",
+        "value"
+      ],
+      "properties": {
+        "raw": {
+          "type": "string",
+          "description": "Exact source substring this condition was parsed from",
+          "examples": [
+            "param[0]==EXAMPLE",
+            "param[1]:type==javax.crypto.SecretKey"
+          ]
+        },
+        "selector": {
+          "$ref": "#/definitions/ParameterSelector"
+        },
+        "operator": {
+          "type": "string",
+          "description": "Comparison operator",
+          "enum": [
+            "==",
+            "~="
+          ]
+        },
+        "match": {
+          "type": "string",
+          "description": "Whether the predicate compares the argument's value or its static type",
+          "enum": [
+            "value",
+            "type"
+          ]
+        },
+        "value": {
+          "type": "string",
+          "description": "Comparison operand, taken verbatim from the source"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ParameterSelector": {
+      "type": "object",
+      "description": "Identifies which call argument a predicate binds to (positional, keyword, or both)",
+      "required": [
+        "index",
+        "name"
+      ],
+      "properties": {
+        "index": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "0-based positional argument index; null when the selector is keyword-only"
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Keyword/parameter name; null when the selector is positional-only"
+        }
+      },
+      "additionalProperties": false
+    },
+    "RulesInfo": {
+      "type": "object",
+      "description": "Provenance of the ruleset used for the scan.",
+      "properties": {
+        "source": {
+          "type": "string",
+          "enum": [
+            "remote",
+            "local"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "checksum_sha256": {
+          "type": "string"
+        },
+        "lease": {
+          "type": "object",
+          "description": "Signed lease of a remote ruleset served as a leased bundle (v1.9+); absent otherwise. It names neither the key nor the tenant the ruleset was issued to.",
+          "properties": {
+            "expires_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "signing_key_id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "expires_at",
+            "signing_key_id"
+          ],
+          "additionalProperties": false
+        },
+        "skipped_cards": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "How many cards of the ruleset the scan could not read and left out (a card kind newer than the scanner, a malformed card); the rules they carry were not looked for (v1.10+). Absent when none."
+        }
+      },
+      "additionalProperties": false
+    },
+    "PQCClassification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "dataset_version"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "description": "vulnerable, safe, hybrid, not_applicable or unassessed; new values may appear."
+        },
+        "family": {
+          "type": "string",
+          "description": "Dataset family the status was read from; absent when unassessed."
+        },
+        "deadline": {
+          "type": "integer",
+          "description": "Earliest year any source sets for the family: the worst case."
+        },
+        "deadlines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/PQCDeadline"
+          },
+          "description": "One cited schedule per source that dates the family."
+        },
+        "dataset_version": {
+          "type": "string",
+          "description": "PQC dataset version that produced the classification."
+        }
+      }
+    },
+    "ClassicalAssessment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "dataset_version"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "description": "broken, deprecated, acceptable or unassessed; new values may appear. broken: a published practical attack on the property the algorithm is used for. deprecated: a cited authority disallows it or restricts it to legacy use. unassessed: the dataset does not know the algorithm or needs a fact the asset does not carry (see missing)."
+        },
+        "family": {
+          "type": "string",
+          "description": "Dataset family whose rule decided the status: the most severe algorithm the asset names."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Why, in English."
+        },
+        "citations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ClassicalCitation"
+          },
+          "description": "Sources the status rests on; never empty when the status is broken or deprecated."
+        },
+        "missing": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Facts an algorithm in the asset needed and the asset did not carry: key_bits, curve or identity. On an unassessed asset it says why; beside a deprecated one it says the status is a lower bound."
+        },
+        "dataset_version": {
+          "type": "string",
+          "description": "PQC dataset version that produced the assessment."
+        }
+      }
+    },
+    "ClassicalCitation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "document"
+      ],
+      "properties": {
+        "document": {
+          "type": "string",
+          "description": "The source, such as an RFC or a NIST publication."
+        },
+        "section": {
+          "type": "string",
+          "description": "The part of the document that says so; absent when the whole document is cited."
+        },
+        "url": {
+          "type": "string",
+          "description": "Link to the document."
+        }
+      }
+    },
+    "PQCDeadline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "citation"
+      ],
+      "properties": {
+        "source": {
+          "type": "string",
+          "description": "The document that sets the schedule, such as NIST IR 8547 or CNSA 2.0."
+        },
+        "deprecated_after": {
+          "type": "integer",
+          "description": "Year after which the source deprecates the family."
+        },
+        "disallowed_after": {
+          "type": "integer",
+          "description": "Year after which the source disallows the family."
+        },
+        "migrate_by": {
+          "type": "integer",
+          "description": "Year by which the source requires migrating off the family."
+        },
+        "citation": {
+          "type": "string",
+          "description": "What the source states, with its table or section."
+        }
+      }
+    }
+  },
+  "additionalProperties": false
+}
